@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LaTeX Генератор для GitHub</title>
+    <!-- Подключаем MathJax для рендеринга LaTeX -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <!-- Подключаем Google Fonts для красивого шрифта -->
+    <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid #30363d;
+            padding-bottom: 20px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #58a6ff;
+            font-weight: 600;
+        }
+        
+        .subtitle {
+            color: #8b949e;
+            font-size: 1.1rem;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .editor-section, .preview-section {
+            background-color: #161b22;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+            overflow: hidden;
+        }
+        
+        .section-header {
+            background-color: #21262d;
+            padding: 15px 20px;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .section-title {
+            font-size: 1.3rem;
+            color: #f0f6fc;
+            font-weight: 500;
+        }
+        
+        .latex-input {
+            width: 100%;
+            min-height: 300px;
+            padding: 20px;
+            background-color: transparent;
+            color: #c9d1d9;
+            border: none;
+            font-family: 'Source Code Pro', monospace;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            resize: vertical;
+        }
+        
+        .latex-input:focus {
+            outline: none;
+        }
+        
+        .latex-preview {
+            padding: 20px;
+            min-height: 300px;
+            overflow-x: auto;
+            font-size: 1.2rem;
+        }
+        
+        .latex-preview .math {
+            color: #58a6ff;
+        }
+        
+        .commands-section {
+            background-color: #161b22;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .commands-section h2 {
+            margin-bottom: 20px;
+            color: #58a6ff;
+            font-size: 1.5rem;
+        }
+        
+        .command-categories {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .category h3 {
+            color: #f0f6fc;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+            border-bottom: 1px solid #30363d;
+            padding-bottom: 5px;
+        }
+        
+        .command-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .command-btn {
+            background-color: #21262d;
+            border: 1px solid #30363d;
+            color: #c9d1d9;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Source Code Pro', monospace;
+            font-size: 0.9rem;
+            text-align: left;
+            transition: all 0.2s ease;
+        }
+        
+        .command-btn:hover {
+            background-color: #30363d;
+            border-color: #58a6ff;
+        }
+        
+        .command-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .footer {
+            text-align: center;
+            color: #8b949e;
+            padding-top: 20px;
+            border-top: 1px solid #30363d;
+            font-size: 0.9rem;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .action-btn {
+            background-color: #238636;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s ease;
+        }
+        
+        .action-btn:hover {
+            background-color: #2ea043;
+        }
+        
+        .action-btn.secondary {
+            background-color: #30363d;
+        }
+        
+        .action-btn.secondary:hover {
+            background-color: #3c444d;
+        }
+        
+        .examples {
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px solid #30363d;
+        }
+        
+        .examples h3 {
+            color: #f0f6fc;
+            margin-bottom: 10px;
+        }
+        
+        .example-btn {
+            background-color: #1f6feb;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .example-btn:hover {
+            background-color: #2b7de9;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>LaTeX Генератор для GitHub</h1>
+        <p class="subtitle">Введите LaTeX код и мгновенно увидите результат с красивым шрифтом</p>
+    </div>
+    
+    <div class="container">
+        <div class="editor-section">
+            <div class="section-header">
+                <div class="section-title">Введите LaTeX код</div>
+                <div class="buttons">
+                    <button class="action-btn" onclick="renderLatex()">Сгенерировать</button>
+                    <button class="action-btn secondary" onclick="clearEditor()">Очистить</button>
+                </div>
+            </div>
+            <textarea id="latexInput" class="latex-input" placeholder="Введите LaTeX код здесь... Например: \frac{a}{b} = \sqrt{c^2}">\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+
+\section*{Красивая математика с LaTeX}
+
+Формула квадратного корня:
+\[
+\sqrt{\frac{a^2 + b^2}{c^3}}
+\]
+
+Формула Эйлера:
+\[
+e^{i\pi} + 1 = 0
+\]
+
+Тождество Эйлера:
+\[
+\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}
+\]
+
+Интеграл:
+\[
+\int_{-\infty}^{\infty} e^{-x^2} dx = \sqrt{\pi}
+\]
+
+Матрица:
+\[
+\begin{bmatrix}
+a & b \\
+c & d
+\end{bmatrix}
+\]
+
+\end{document}</textarea>
+        </div>
+        
+        <div class="preview-section">
+            <div class="section-header">
+                <div class="section-title">Предпросмотр</div>
+                <div class="buttons">
+                    <button class="action-btn secondary" onclick="copyToClipboard()">Копировать HTML</button>
+                </div>
+            </div>
+            <div id="latexPreview" class="latex-preview">
+                <!-- LaTeX будет отображаться здесь -->
+                <div class="math">
+                    Формула появится здесь после ввода LaTeX кода и нажатия кнопки "Сгенерировать".
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="commands-section">
+        <h2>Быстрые команды LaTeX</h2>
+        <p style="margin-bottom: 20px; color: #8b949e;">Нажмите на команду, чтобы вставить ее в редактор</p>
+        
+        <div class="command-categories">
+            <div class="category">
+                <h3>Дроби и корни</h3>
+                <div class="command-list">
+                    <button class="command-btn" onclick="insertCommand('\\frac{a}{b}')">\frac{a}{b} - Дробь</button>
+                    <button class="command-btn" onclick="insertCommand('\\sqrt{x}')">\sqrt{x} - Квадратный корень</button>
+                    <button class="command-btn" onclick="insertCommand('\\sqrt[n]{x}')">\sqrt[n]{x} - Корень n-й степени</button>
+                </div>
+            </div>
+            
+            <div class="category">
+                <h3>Степени и индексы</h3>
+                <div class="command-list">
+                    <button class="command-btn" onclick="insertCommand('x^{2}')">x^{2} - Верхний индекс</button>
+                    <button class="command-btn" onclick="insertCommand('x_{n}')">x_{n} - Нижний индекс</button>
+                    <button class="command-btn" onclick="insertCommand('x_{i}^{j}')">x_{i}^{j} - Оба индекса</button>
+                </div>
+            </div>
+            
+            <div class="category">
+                <h3>Греческие буквы</h3>
+                <div class="command-list">
+                    <button class="command-btn" onclick="insertCommand('\\alpha, \\beta, \\gamma')">\alpha, \beta, \gamma</button>
+                    <button class="command-btn" onclick="insertCommand('\\Delta, \\Theta, \\Pi')">\Delta, \Theta, \Pi</button>
+                    <button class="command-btn" onclick="insertCommand('\\phi, \\varphi, \\psi')">\phi, \varphi, \psi</button>
+                </div>
+            </div>
+            
+            <div class="category">
+                <h3>Операторы</h3>
+                <div class="command-list">
+                    <button class="command-btn" onclick="insertCommand('\\sum_{i=1}^{n}')">\sum_{i=1}^{n} - Сумма</button>
+                    <button class="command-btn" onclick="insertCommand('\\int_{a}^{b}')">\int_{a}^{b} - Интеграл</button>
+                    <button class="command-btn" onclick="insertCommand('\\lim_{x \\to \\infty}')">\lim_{x \to \infty} - Предел</button>
+                </div>
+            </div>
+            
+            <div class="category">
+                <h3>Скобки и разделители</h3>
+                <div class="command-list">
+                    <button class="command-btn" onclick="insertCommand('\\left( \\frac{a}{b} \\right)')">\left( \frac{a}{b} \right)</button>
+                    <button class="command-btn" onclick="insertCommand('\\left[ \\frac{a}{b} \\right]')">\left[ \frac{a}{b} \right]</button>
+                    <button class="command-btn" onclick="insertCommand('\\left\\{ \\frac{a}{b} \\right\\}')">\left\{ \frac{a}{b} \right\}</button>
+                </div>
+            </div>
+            
+            <div class="category">
+                <h3>Матрицы</h3>
+                <div class="command-list">
+                    <button class="command-btn" onclick="insertCommand('\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}')">Матрица 2x2</button>
+                    <button class="command-btn" onclick="insertCommand('\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}')">Матрица в круглых скобках</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="examples">
+            <h3>Примеры формул</h3>
+            <button class="example-btn" onclick="loadExample(1)">Квадратное уравнение</button>
+            <button class="example-btn" onclick="loadExample(2)">Тригонометрическое тождество</button>
+            <button class="example-btn" onclick="loadExample(3)">Ряд Тейлора</button>
+            <button class="example-btn" onclick="loadExample(4)">Формула Эйлера</button>
+            <button class="example-btn" onclick="loadExample(5)">Матричное умножение</button>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p>LaTeX Генератор для GitHub страниц | Использует MathJax для рендеринга математических формул</p>
+        <p>Вставьте сгенерированный HTML код на свою GitHub страницу для отображения формул</p>
+    </div>
+
+    <script>
+        // Инициализация MathJax
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+            }
+        };
+        
+        // Функция для вставки команды в редактор
+        function insertCommand(command) {
+            const textarea = document.getElementById('latexInput');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const text = textarea.value;
+            const before = text.substring(0, start);
+            const after = text.substring(end);
+            
+            textarea.value = before + command + after;
+            textarea.focus();
+            textarea.selectionStart = textarea.selectionEnd = start + command.length;
+            
+            // Автоматически рендерим при вставке команд
+            renderLatex();
+        }
+        
+        // Функция для рендеринга LaTeX
+        function renderLatex() {
+            const latexInput = document.getElementById('latexInput').value;
+            const previewDiv = document.getElementById('latexPreview');
+            
+            // Очищаем предварительный просмотр
+            previewDiv.innerHTML = '';
+            
+            // Создаем новый div для отображения LaTeX
+            const mathDiv = document.createElement('div');
+            mathDiv.classList.add('math');
+            
+            // Если ввод содержит \begin{document}, обрабатываем как полный документ
+            if (latexInput.includes('\\begin{document}')) {
+                // Извлекаем содержимое между \begin{document} и \end{document}
+                const startIndex = latexInput.indexOf('\\begin{document}') + '\\begin{document}'.length;
+                const endIndex = latexInput.indexOf('\\end{document}');
+                if (endIndex > startIndex) {
+                    const content = latexInput.substring(startIndex, endIndex);
+                    mathDiv.innerHTML = content;
+                } else {
+                    mathDiv.innerHTML = latexInput;
+                }
+            } else {
+                mathDiv.innerHTML = latexInput;
+            }
+            
+            previewDiv.appendChild(mathDiv);
+            
+            // Перерисовываем MathJax
+            if (MathJax.typesetPromise) {
+                MathJax.typesetPromise([previewDiv]).catch(err => console.error('MathJax error:', err));
+            }
+        }
+        
+        // Функция для очистки редактора
+        function clearEditor() {
+            document.getElementById('latexInput').value = '';
+            document.getElementById('latexPreview').innerHTML = 
+                '<div class="math">Формула появится здесь после ввода LaTeX кода и нажатия кнопки "Сгенерировать".</div>';
+            
+            // Перерисовываем MathJax
+            if (MathJax.typesetPromise) {
+                MathJax.typesetPromise([document.getElementById('latexPreview')]);
+            }
+        }
+        
+        // Функция для копирования HTML в буфер обмена
+        function copyToClipboard() {
+            const previewDiv = document.getElementById('latexPreview');
+            const htmlContent = previewDiv.innerHTML;
+            
+            // Создаем временный элемент textarea для копирования
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = htmlContent;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextArea);
+            
+            // Показываем уведомление
+            alert('HTML код скопирован в буфер обмена!');
+        }
+        
+        // Функция для загрузки примеров
+        function loadExample(exampleNum) {
+            const examples = {
+                1: `Квадратное уравнение:
+\\[ ax^2 + bx + c = 0 \\]
+Решение:
+\\[ x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a} \\]`,
+                2: `Тригонометрическое тождество:
+\\[ \\sin^2(x) + \\cos^2(x) = 1 \\]
+Формула сложения:
+\\[ \\sin(x \\pm y) = \\sin x \\cos y \\pm \\cos x \\sin y \\]`,
+                3: `Ряд Тейлора для экспоненты:
+\\[ e^x = \\sum_{n=0}^{\\infty} \\frac{x^n}{n!} \\]
+Ряд Тейлора для синуса:
+\\[ \\sin x = \\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n+1}}{(2n+1)!} \\]`,
+                4: `Формула Эйлера:
+\\[ e^{i\\theta} = \\cos \\theta + i \\sin \\theta \\]
+Частный случай при $\\theta = \\pi$:
+\\[ e^{i\\pi} + 1 = 0 \\]
+Это уравнение связывает 5 фундаментальных математических констант.`,
+                5: `Матричное умножение:
+\\[
+\\begin{bmatrix}
+a_{11} & a_{12} \\\\
+a_{21} & a_{22}
+\\end{bmatrix}
+\\begin{bmatrix}
+b_{11} & b_{12} \\\\
+b_{21} & b_{22}
+\\end{bmatrix}
+=
+\\begin{bmatrix}
+a_{11}b_{11} + a_{12}b_{21} & a_{11}b_{12} + a_{12}b_{22} \\\\
+a_{21}b_{11} + a_{22}b_{21} & a_{21}b_{12} + a_{22}b_{22}
+\\end{bmatrix}
+\\]`
+            };
+            
+            document.getElementById('latexInput').value = examples[exampleNum];
+            renderLatex();
+        }
+        
+        // Автоматически рендерим при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            // Рендерим начальный пример
+            renderLatex();
+            
+            // Добавляем автоматический рендеринг при изменении текста (с задержкой)
+            let timeout;
+            document.getElementById('latexInput').addEventListener('input', function() {
+                clearTimeout(timeout);
+                timeout = setTimeout(renderLatex, 500);
+            });
+        });
+    </script>
+</body>
+                      </html>
